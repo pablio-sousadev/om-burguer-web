@@ -1,14 +1,11 @@
-import { defineConfig, type Plugin } from "vite";
+import { defineConfig, loadEnv, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 
-function localPedidoApiPlugin(): Plugin {
+function localPedidoApiPlugin(env: Record<string, string>): Plugin {
   return {
     name: "local-pedido-api",
     configureServer(server) {
       server.middlewares.use("/api/pedido", async (req, res, next) => {
-        if (!req.method || !["POST", "OPTIONS", "GET"].includes(req.method)) {
-          return next();
-        }
         try {
           const chunks: Buffer[] = [];
           for await (const chunk of req) {
@@ -16,7 +13,10 @@ function localPedidoApiPlugin(): Plugin {
           }
           const rawBody = Buffer.concat(chunks).toString("utf-8");
           const mod = await server.ssrLoadModule("/api/pedido.ts");
-          const handler = mod.default;
+          const createHandler = mod.createPedidoHandler as (deps?: {
+            env?: Record<string, string | undefined>;
+          }) => (r: { method?: string; body?: unknown }, s: unknown) => Promise<unknown>;
+          const handler = createHandler({ env: { ...process.env, ...env } });
 
           const vercelRes = {
             setHeader(name: string, value: string) {
@@ -48,10 +48,13 @@ function localPedidoApiPlugin(): Plugin {
   };
 }
 
-export default defineConfig({
-  plugins: [react(), localPedidoApiPlugin()],
-  server: {
-    host: "127.0.0.1",
-    port: 5173,
-  },
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), "");
+  return {
+    plugins: [react(), localPedidoApiPlugin(env)],
+    server: {
+      host: "127.0.0.1",
+      port: 5173,
+    },
+  };
 });
