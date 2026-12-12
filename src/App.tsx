@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   BEBIDAS,
   ESTABELECIMENTO,
@@ -34,6 +34,34 @@ export function App() {
 
   const itemCount = useMemo(() => contarItensCarrinho(cart), [cart]);
   const subtotal = useMemo(() => calcularSubtotalCarrinho(cart), [cart]);
+
+  useEffect(() => {
+    if (confirmedOrder) return;
+    let rafId = 0;
+
+    const syncActiveSection = () => {
+      rafId = 0;
+      const drinksEl = drinksSectionRef.current;
+      if (!drinksEl) return;
+      const nearBottom =
+        window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 48;
+      const drinksNearTop = drinksEl.getBoundingClientRect().top <= 160;
+      setActiveSection(nearBottom || drinksNearTop ? "bebidas" : "hamburgueres");
+    };
+
+    const onScroll = () => {
+      if (!rafId) rafId = window.requestAnimationFrame(syncActiveSection);
+    };
+
+    syncActiveSection();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll, { passive: true });
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    };
+  }, [confirmedOrder]);
 
   function showToast(msg: string) {
     setToastMsg(msg);
@@ -106,39 +134,46 @@ export function App() {
           </div>
 
           <div className="burger-grid">
-            {HAMBURGUERES.map((burger) => (
-              <article key={burger.id} className="burger-card">
-                <div className="burger-thumb-wrap">
-                  <img
-                    src={burger.imagem}
-                    alt={burger.nome}
-                    className="burger-thumb"
-                    loading="lazy"
-                    width={132}
-                    height={132}
-                  />
-                  {burger.destaque && <span className="burger-tag">{burger.destaque}</span>}
-                </div>
-
-                <div className="burger-content">
-                  <div className="burger-top">
-                    <h3 className="burger-name">{burger.nome}</h3>
-                    <p className="burger-desc">{burger.descricao}</p>
+            {HAMBURGUERES.map((burger, idx) => {
+              const isFeatured = burger.id === "om_insano";
+              return (
+                <article
+                  key={burger.id}
+                  className={`burger-card ${isFeatured ? "burger-card-featured" : ""}`}
+                >
+                  <div className="burger-thumb-wrap">
+                    <img
+                      src={burger.imagem}
+                      alt={burger.nome}
+                      className="burger-thumb"
+                      loading={idx < 2 ? "eager" : "lazy"}
+                      {...(idx === 0 ? ({ fetchpriority: "high" } as Record<string, string>) : {})}
+                      width={132}
+                      height={132}
+                    />
+                    {burger.destaque && <span className="burger-tag">{burger.destaque}</span>}
                   </div>
 
-                  <div className="burger-bottom">
-                    <span className="burger-price">{formatBrl(burger.preco)}</span>
-                    <button
-                      type="button"
-                      className="btn-mount"
-                      onClick={() => setSelectedBurger(burger)}
-                    >
-                      Montar +
-                    </button>
+                  <div className="burger-content">
+                    <div className="burger-top">
+                      <h3 className="burger-name">{burger.nome}</h3>
+                      <p className="burger-desc">{burger.descricao}</p>
+                    </div>
+
+                    <div className="burger-bottom">
+                      <span className="burger-price">{formatBrl(burger.preco)}</span>
+                      <button
+                        type="button"
+                        className="btn-mount"
+                        onClick={() => setSelectedBurger(burger)}
+                      >
+                        Montar +
+                      </button>
+                    </div>
                   </div>
-                </div>
-              </article>
-            ))}
+                </article>
+              );
+            })}
           </div>
         </section>
 

@@ -71,7 +71,7 @@ export const HAMBURGUERES: readonly HamburguerCatalogItem[] = [
     descricao:
       "Pão brioche, hambúrguer artesanal 130g, queijo cheddar, cebola caramelizada, bacon, molho cheddar, alface, tomate e molho especial.",
     imagem: "/items/om-insano.jpg",
-    destaque: "Especial da casa",
+    destaque: "Destaque",
   },
   {
     id: "om_duplo",

@@ -94,6 +94,7 @@ export function CheckoutDrawer({
     if (!dialog) return;
     if (open) {
       setNetworkError(null);
+      setFieldErrors({});
       if (!dialog.open) {
         dialog.showModal();
       }
@@ -101,6 +102,10 @@ export function CheckoutDrawer({
       dialog.close();
     }
   }, [open]);
+
+  useEffect(() => {
+    setNetworkError(null);
+  }, [items, nome, telefone, endereco, referencia, formaPagamento, precisaTroco, valorParaTroco, observacoesGerais]);
 
   const subtotal = useMemo(() => calcularSubtotalCarrinho(items), [items]);
   const total = useMemo(
@@ -308,23 +313,25 @@ export function CheckoutDrawer({
                             <span className="cart-item-price">{formatBrl(linhaTotal)}</span>
                           </div>
                           <div className="cart-item-controls">
-                            <button
-                              type="button"
-                              className="mini-step-btn"
-                              onClick={() => onUpdateQty(item.cartKey, -1)}
-                              aria-label={`Diminuir ${burger?.nome ?? "lanche"}`}
-                            >
-                              −
-                            </button>
-                            <span className="mini-step-qty">{item.quantidade}</span>
-                            <button
-                              type="button"
-                              className="mini-step-btn"
-                              onClick={() => onUpdateQty(item.cartKey, 1)}
-                              aria-label={`Aumentar ${burger?.nome ?? "lanche"}`}
-                            >
-                              +
-                            </button>
+                            <div className="cart-stepper-row">
+                              <button
+                                type="button"
+                                className="mini-step-btn"
+                                onClick={() => onUpdateQty(item.cartKey, -1)}
+                                aria-label={`Diminuir ${burger?.nome ?? "lanche"}`}
+                              >
+                                −
+                              </button>
+                              <span className="mini-step-qty">{item.quantidade}</span>
+                              <button
+                                type="button"
+                                className="mini-step-btn"
+                                onClick={() => onUpdateQty(item.cartKey, 1)}
+                                aria-label={`Aumentar ${burger?.nome ?? "lanche"}`}
+                              >
+                                +
+                              </button>
+                            </div>
                             <button
                               type="button"
                               className="remove-link-btn"
@@ -347,22 +354,32 @@ export function CheckoutDrawer({
                           <span className="cart-item-price">{formatBrl(linhaTotal)}</span>
                         </div>
                         <div className="cart-item-controls">
+                          <div className="cart-stepper-row">
+                            <button
+                              type="button"
+                              className="mini-step-btn"
+                              onClick={() => onUpdateQty(item.cartKey, -1)}
+                              aria-label={`Diminuir ${bebida?.nome ?? "bebida"}`}
+                            >
+                              −
+                            </button>
+                            <span className="mini-step-qty">{item.quantidade}</span>
+                            <button
+                              type="button"
+                              className="mini-step-btn"
+                              onClick={() => onUpdateQty(item.cartKey, 1)}
+                              aria-label={`Aumentar ${bebida?.nome ?? "bebida"}`}
+                            >
+                              +
+                            </button>
+                          </div>
                           <button
                             type="button"
-                            className="mini-step-btn"
-                            onClick={() => onUpdateQty(item.cartKey, -1)}
-                            aria-label={`Diminuir ${bebida?.nome ?? "bebida"}`}
+                            className="remove-link-btn"
+                            onClick={() => onRemove(item.cartKey)}
+                            aria-label={`Remover ${bebida?.nome ?? "bebida"}`}
                           >
-                            −
-                          </button>
-                          <span className="mini-step-qty">{item.quantidade}</span>
-                          <button
-                            type="button"
-                            className="mini-step-btn"
-                            onClick={() => onUpdateQty(item.cartKey, 1)}
-                            aria-label={`Aumentar ${bebida?.nome ?? "bebida"}`}
-                          >
-                            +
+                            Remover
                           </button>
                         </div>
                       </li>
@@ -577,7 +594,7 @@ export function CheckoutDrawer({
                 </div>
               </section>
 
-              <section className="totals-card" aria-label="Resumo financeiro">
+              <section className="totals-section" aria-label="Resumo financeiro">
                 <div className="totals-row">
                   <span>Subtotal</span>
                   <span>{formatBrl(subtotal)}</span>

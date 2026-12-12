@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ESTABELECIMENTO, formatBrl } from "../../shared/catalog";
 import {
   formatarFormaPagamentoResumo,
@@ -11,43 +11,84 @@ interface OrderConfirmationProps {
   onNewOrder: () => void;
 }
 
+function copiarViaTextareaFallback(text: string): boolean {
+  try {
+    const area = document.createElement("textarea");
+    area.value = text;
+    area.setAttribute("readonly", "");
+    area.style.position = "fixed";
+    area.style.opacity = "0";
+    document.body.appendChild(area);
+    area.focus();
+    area.select();
+    const ok = document.execCommand("copy");
+    document.body.removeChild(area);
+    return ok;
+  } catch {
+    return false;
+  }
+}
+
 export function OrderConfirmation({ confirmed, onNewOrder }: OrderConfirmationProps) {
-  const [copiado, setCopiado] = useState(false);
+  const [copyState, setCopyState] = useState<"idle" | "copied" | "manual">("idle");
+  const pixKeyRef = useRef<HTMLElement | null>(null);
   const { api, calculado } = confirmed;
 
-  const textoComprovante = `Olá, ${ESTABELECIMENTO.nome}! Segue o comprovante PIX — Pedido ${api.pedidoId} (${formatBrl(api.total)}).`;
+  const textoComprovante = `Olá, ${ESTABELECIMENTO.nome}! Segue o comprovante PIX: Pedido ${api.pedidoId} (${formatBrl(api.total)}).`;
   const linkComprovante = `https://wa.me/${ESTABELECIMENTO.whatsappDigits}?text=${encodeURIComponent(textoComprovante)}`;
 
   const textoFallback = montarMensagemWhatsAppCliente(calculado, api.pedidoId);
   const linkFallback = `https://wa.me/${ESTABELECIMENTO.whatsappDigits}?text=${encodeURIComponent(textoFallback)}`;
 
   async function copiarChavePix() {
+    let copied = false;
     try {
-      await navigator.clipboard.writeText(api.pixChave);
-      setCopiado(true);
-      window.setTimeout(() => setCopiado(false), 2600);
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+        await navigator.clipboard.writeText(api.pixChave);
+        copied = true;
+      }
     } catch {
-      setCopiado(false);
+      copied = false;
+    }
+
+    if (!copied) {
+      copied = copiarViaTextareaFallback(api.pixChave);
+    }
+
+    if (copied) {
+      setCopyState("copied");
+      window.setTimeout(() => setCopyState("idle"), 2600);
+    } else {
+      setCopyState("manual");
+      if (pixKeyRef.current && window.getSelection) {
+        const range = document.createRange();
+        range.selectNodeContents(pixKeyRef.current);
+        const sel = window.getSelection();
+        sel?.removeAllRanges();
+        sel?.addRange(range);
+      }
     }
   }
 
   return (
     <main className="confirmation-page container">
       <section className="confirmation-card" aria-labelledby="confirm-heading">
-        <div className="confirm-badge" aria-hidden="true">
-          ✓
+        <div className="confirm-header">
+          <div className="confirm-badge" aria-hidden="true">
+            ✓
+          </div>
+          <span className="confirm-kicker">PEDIDO RECEBIDO</span>
+          <h1 id="confirm-heading" className="confirm-title">
+            Valeu, {calculado.cliente.nome}!
+          </h1>
+          <p className="confirm-subtitle">
+            Código do pedido: <strong className="confirm-code">{api.pedidoId}</strong>
+          </p>
+          <p className="confirm-eta">⏱️ Tempo estimado de entrega: {api.tempoEstimado}</p>
         </div>
-        <span className="confirm-kicker">PEDIDO RECEBIDO</span>
-        <h1 id="confirm-heading" className="confirm-title">
-          Valeu, {calculado.cliente.nome}!
-        </h1>
-        <p className="confirm-subtitle">
-          Código do pedido: <strong className="confirm-code">{api.pedidoId}</strong>
-        </p>
-        <p className="confirm-eta">⏱️ Tempo estimado de entrega: {api.tempoEstimado}</p>
 
         {!api.telegramEnviado && (
-          <div className="alert-box alert-warning confirm-fallback-box" role="status">
+          <div className="confirm-fallback-strip" role="status">
             <p>
               <strong>Modo prévia (Telegram da cozinha ainda não conectado):</strong> envie a
               comanda pronta abaixo direto para o WhatsApp da loja.
@@ -71,11 +112,18 @@ export function OrderConfirmation({ confirmed, onNewOrder }: OrderConfirmationPr
             </div>
             <p className="pix-desc">Copie a chave abaixo e envie o comprovante no WhatsApp da loja:</p>
             <div className="pix-key-row">
-              <code className="pix-key">{api.pixChave}</code>
+              <code ref={pixKeyRef} className="pix-key">
+                {api.pixChave}
+              </code>
               <button type="button" className="btn-secondary pix-copy-btn" onClick={copiarChavePix}>
-                {copiado ? "Copiado ✓" : "Copiar chave"}
+                {copyState === "copied" ? "Copiado ✓" : "Copiar chave"}
               </button>
             </div>
+            {copyState === "manual" && (
+              <p className="pix-copy-hint" role="status">
+                Toque e segure na chave selecionada acima para copiar manualmente.
+              </p>
+            )}
             <a
               className="btn-whatsapp pix-proof-btn"
               href={linkComprovante}
@@ -124,7 +172,7 @@ export function OrderConfirmation({ confirmed, onNewOrder }: OrderConfirmationPr
             </div>
           </div>
 
-          <div className="totals-card confirm-totals">
+          <div className="totals-section">
             <div className="totals-row">
               <span>Subtotal</span>
               <span>{formatBrl(api.subtotal)}</span>

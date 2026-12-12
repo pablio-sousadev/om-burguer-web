@@ -82,6 +82,8 @@ export function BurgerModal({ burger, onClose, onAdd }: BurgerModalProps) {
     onClose();
   }
 
+  const molhoAtualNome = MOLHOS.find((m) => m.id === molhoId)?.nome ?? MOLHOS[0].nome;
+
   return (
     <dialog
       ref={dialogRef}
@@ -130,7 +132,8 @@ export function BurgerModal({ burger, onClose, onAdd }: BurgerModalProps) {
 
             <fieldset className="option-group">
               <legend className="option-legend">
-                Escolha seu molho <span className="badge-required">Obrigatório · 1 grátis</span>
+                <span>Escolha seu molho</span>
+                <span className="badge-required">1 grátis · {molhoAtualNome}</span>
               </legend>
               <div className="sauce-grid">
                 {MOLHOS.map((molho) => {
@@ -158,9 +161,10 @@ export function BurgerModal({ burger, onClose, onAdd }: BurgerModalProps) {
 
             <fieldset className="option-group">
               <legend className="option-legend">
-                Adicionais <span className="badge-optional">Opcional</span>
+                <span>Adicionais</span>
+                <span className="badge-optional">Opcional</span>
               </legend>
-              <div className="addons-list">
+              <div className="addons-grid">
                 {ADICIONAIS.map((add) => {
                   const checked = adicionais.includes(add.id);
                   return (
