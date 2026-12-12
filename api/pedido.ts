@@ -1,11 +1,11 @@
-import { ESTABELECIMENTO } from "../shared/catalog";
+import { ESTABELECIMENTO } from "../shared/catalog.js";
 import {
   PedidoDomainError,
   PedidoRequestSchema,
   calcularPedido,
   gerarPedidoId,
-} from "../shared/order";
-import { enviarPedidoTelegram } from "../shared/telegram";
+} from "../shared/order.js";
+import { enviarPedidoTelegram } from "../shared/telegram.js";
 
 export interface ApiRequestLike {
   method?: string;

@@ -230,11 +230,34 @@ export function salvarCliente(dados: ClienteSalvo, storage?: Storage): void {
 }
 
 export function aplicarMascaraTelefoneBr(raw: string): string {
-  const d = raw.replace(/\D/g, "").slice(0, 11);
+  let digits = raw.replace(/\D/g, "");
+  const hasPlus55 = raw.trim().startsWith("+55");
+  if ((hasPlus55 && digits.startsWith("55")) || (digits.startsWith("55") && digits.length >= 12)) {
+    digits = digits.slice(2);
+  }
+  const d = digits.slice(0, 11);
   if (d.length <= 2) return d.length ? `(${d}` : "";
   if (d.length <= 6) return `(${d.slice(0, 2)}) ${d.slice(2)}`;
   if (d.length <= 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`;
   return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
+}
+
+export type CheckoutFieldKey = "nome" | "telefone" | "endereco" | "valorParaTroco";
+
+const CHECKOUT_FIELD_ORDER: readonly CheckoutFieldKey[] = [
+  "nome",
+  "telefone",
+  "endereco",
+  "valorParaTroco",
+];
+
+export function encontrarPrimeiroCampoInvalido(
+  errors: Record<string, string | undefined>,
+): CheckoutFieldKey | null {
+  for (const field of CHECKOUT_FIELD_ORDER) {
+    if (errors[field]) return field;
+  }
+  return null;
 }
 
 export async function enviarPedidoApi(

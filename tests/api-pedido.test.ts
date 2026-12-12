@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { createPedidoHandler } from "../api/pedido";
 
@@ -117,5 +119,17 @@ describe("POST /api/pedido", () => {
     expect(mock.getResult().statusCode).toBe(200);
     expect((mock.getResult().payload as { telegramEnviado: boolean }).telegramEnviado).toBe(true);
     expect(fetchMock).toHaveBeenCalledOnce();
+  });
+
+  it("usa extensões .js explícitas em imports relativos do backend ESM (Vercel Node)", () => {
+    const backendFiles = ["api/pedido.ts", "shared/order.ts", "shared/telegram.ts"];
+    const relativeImportRe = /from\s+["'](\.[^"']+)["']/g;
+
+    for (const relPath of backendFiles) {
+      const content = readFileSync(resolve(process.cwd(), relPath), "utf-8");
+      for (const match of content.matchAll(relativeImportRe)) {
+        expect(match[1], `Import relativo sem .js em ${relPath}: ${match[1]}`).toMatch(/\.js$/);
+      }
+    }
   });
 });

@@ -6,7 +6,7 @@ import {
   getBebidaById,
   getHamburguerById,
   getMolhoById,
-} from "./catalog";
+} from "./catalog.js";
 
 export type PedidoErrorCode = "ITEM_INVALIDO" | "TROCO_INVALIDO";
 

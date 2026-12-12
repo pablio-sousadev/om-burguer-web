@@ -1,5 +1,5 @@
-import { ESTABELECIMENTO, formatBrl } from "./catalog";
-import { formatarFormaPagamentoResumo, normalizarTelefoneBr, type PedidoCalculado } from "./order";
+import { ESTABELECIMENTO, formatBrl } from "./catalog.js";
+import { formatarFormaPagamentoResumo, normalizarTelefoneBr, type PedidoCalculado } from "./order.js";
 
 export interface TelegramInlineButton {
   text: string;

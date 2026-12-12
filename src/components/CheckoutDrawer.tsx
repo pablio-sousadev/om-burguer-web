@@ -21,9 +21,11 @@ import {
   calcularSubtotalCarrinho,
   carregarClienteSalvo,
   converterCarrinhoParaPayload,
+  encontrarPrimeiroCampoInvalido,
   enviarPedidoApi,
   salvarCliente,
   type CartItem,
+  type CheckoutFieldKey,
   type PedidoApiResponse,
 } from "../lib/cart";
 
@@ -57,6 +59,11 @@ export function CheckoutDrawer({
 }: CheckoutDrawerProps) {
   const dialogRef = useRef<HTMLDialogElement | null>(null);
   const pressedOutsideRef = useRef(false);
+  const nomeInputRef = useRef<HTMLInputElement | null>(null);
+  const telInputRef = useRef<HTMLInputElement | null>(null);
+  const endInputRef = useRef<HTMLInputElement | null>(null);
+  const trocoInputRef = useRef<HTMLInputElement | null>(null);
+  const alertRef = useRef<HTMLDivElement | null>(null);
   const titleId = useId();
   const nomeId = useId();
   const telId = useId();
@@ -130,6 +137,20 @@ export function CheckoutDrawer({
 
     if (Object.keys(errors).length > 0) {
       setFieldErrors(errors);
+      const firstInvalid = encontrarPrimeiroCampoInvalido(errors);
+      if (firstInvalid) {
+        const refMap: Record<CheckoutFieldKey, React.RefObject<HTMLInputElement | null>> = {
+          nome: nomeInputRef,
+          telefone: telInputRef,
+          endereco: endInputRef,
+          valorParaTroco: trocoInputRef,
+        };
+        const el = refMap[firstInvalid].current;
+        if (el) {
+          el.scrollIntoView({ behavior: "smooth", block: "center" });
+          el.focus({ preventScroll: true });
+        }
+      }
       return null;
     }
 
@@ -192,6 +213,9 @@ export function CheckoutDrawer({
         const whatsappUrl = `https://wa.me/${ESTABELECIMENTO.whatsappDigits}?text=${encodeURIComponent(textoZap)}`;
         setNetworkError({ message: msg, whatsappUrl });
       }
+      window.requestAnimationFrame(() => {
+        alertRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+      });
     } finally {
       setSubmitting(false);
     }
@@ -355,6 +379,7 @@ export function CheckoutDrawer({
                     Seu nome <span aria-hidden="true">*</span>
                   </label>
                   <input
+                    ref={nomeInputRef}
                     id={nomeId}
                     name="nome"
                     type="text"
@@ -384,6 +409,7 @@ export function CheckoutDrawer({
                     WhatsApp com DDD <span aria-hidden="true">*</span>
                   </label>
                   <input
+                    ref={telInputRef}
                     id={telId}
                     name="telefone"
                     type="tel"
@@ -413,6 +439,7 @@ export function CheckoutDrawer({
                     Endereço completo em Curimatá-PI <span aria-hidden="true">*</span>
                   </label>
                   <input
+                    ref={endInputRef}
                     id={endId}
                     name="endereco"
                     type="text"
@@ -507,6 +534,7 @@ export function CheckoutDrawer({
                           Troco para quanto? (R$) <span aria-hidden="true">*</span>
                         </label>
                         <input
+                          ref={trocoInputRef}
                           id={trocoId}
                           name="valorParaTroco"
                           type="text"
@@ -565,13 +593,13 @@ export function CheckoutDrawer({
               </section>
 
               {fieldErrors.form && (
-                <div className="alert-box alert-error" role="alert">
+                <div ref={alertRef} className="alert-box alert-error" role="alert">
                   {fieldErrors.form}
                 </div>
               )}
 
               {networkError && (
-                <div className="alert-box alert-warning" role="alert">
+                <div ref={alertRef} className="alert-box alert-warning" role="alert">
                   <p>{networkError.message}</p>
                   <div className="alert-actions">
                     <button
