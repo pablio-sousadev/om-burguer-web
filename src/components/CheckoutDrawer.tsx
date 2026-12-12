@@ -28,6 +28,7 @@ import {
   type CheckoutFieldKey,
   type PedidoApiResponse,
 } from "../lib/cart";
+import { closeTopLayerDialog } from "../lib/motion";
 
 export interface PedidoConfirmadoState {
   api: PedidoApiResponse;
@@ -95,13 +96,23 @@ export function CheckoutDrawer({
     if (open) {
       setNetworkError(null);
       setFieldErrors({});
+      dialog.removeAttribute("data-closing");
       if (!dialog.open) {
         dialog.showModal();
       }
     } else if (dialog.open) {
-      dialog.close();
+      void closeTopLayerDialog(dialog);
     }
   }, [open]);
+
+  function requestClose() {
+    const dialog = dialogRef.current;
+    if (dialog?.open) {
+      void closeTopLayerDialog(dialog);
+    } else {
+      onClose();
+    }
+  }
 
   useEffect(() => {
     setNetworkError(null);
@@ -250,12 +261,16 @@ export function CheckoutDrawer({
       aria-labelledby={titleId}
       {...({ closedby: "any" } as Record<string, string>)}
       onClose={onClose}
+      onCancel={(e) => {
+        e.preventDefault();
+        requestClose();
+      }}
       onPointerDown={(e) => {
         pressedOutsideRef.current = isPointerOutside(e);
       }}
       onPointerUp={(e) => {
         if (pressedOutsideRef.current && isPointerOutside(e)) {
-          onClose();
+          requestClose();
         }
         pressedOutsideRef.current = false;
       }}
@@ -271,7 +286,7 @@ export function CheckoutDrawer({
           <button
             type="button"
             className="icon-close-btn"
-            onClick={onClose}
+            onClick={requestClose}
             aria-label="Fechar sacola"
           >
             ✕
@@ -282,7 +297,7 @@ export function CheckoutDrawer({
           <div className="empty-cart">
             <p className="empty-cart-title">Sua sacola está vazia</p>
             <p className="empty-cart-desc">Escolha um hambúrguer artesanal ou bebida para começar.</p>
-            <button type="button" className="btn-primary" onClick={onClose}>
+            <button type="button" className="btn-primary" onClick={requestClose}>
               Ver cardápio
             </button>
           </div>

@@ -6,6 +6,7 @@ import {
   type HamburguerCatalogItem,
 } from "../../shared/catalog";
 import type { NewCartItemInput } from "../lib/cart";
+import { closeTopLayerDialog } from "../lib/motion";
 
 interface BurgerModalProps {
   burger: HamburguerCatalogItem | null;
@@ -33,13 +34,23 @@ export function BurgerModal({ burger, onClose, onAdd }: BurgerModalProps) {
       setAdicionais([]);
       setObservacao("");
       setQuantidade(1);
+      dialog.removeAttribute("data-closing");
       if (!dialog.open) {
         dialog.showModal();
       }
     } else if (dialog.open) {
-      dialog.close();
+      void closeTopLayerDialog(dialog);
     }
   }, [burger]);
+
+  function requestClose() {
+    const dialog = dialogRef.current;
+    if (dialog?.open) {
+      void closeTopLayerDialog(dialog);
+    } else {
+      onClose();
+    }
+  }
 
   const totalItem = useMemo(() => {
     if (!burger) return 0;
@@ -79,7 +90,7 @@ export function BurgerModal({ burger, onClose, onAdd }: BurgerModalProps) {
       observacao: observacao.trim(),
       quantidade,
     });
-    onClose();
+    requestClose();
   }
 
   const molhoAtualNome = MOLHOS.find((m) => m.id === molhoId)?.nome ?? MOLHOS[0].nome;
@@ -91,12 +102,16 @@ export function BurgerModal({ burger, onClose, onAdd }: BurgerModalProps) {
       aria-labelledby={titleId}
       {...({ closedby: "any" } as Record<string, string>)}
       onClose={onClose}
+      onCancel={(e) => {
+        e.preventDefault();
+        requestClose();
+      }}
       onPointerDown={(e) => {
         pressedOutsideRef.current = isPointerOutside(e);
       }}
       onPointerUp={(e) => {
         if (pressedOutsideRef.current && isPointerOutside(e)) {
-          onClose();
+          requestClose();
         }
         pressedOutsideRef.current = false;
       }}
@@ -114,7 +129,7 @@ export function BurgerModal({ burger, onClose, onAdd }: BurgerModalProps) {
             <button
               type="button"
               className="sheet-close-btn"
-              onClick={onClose}
+              onClick={requestClose}
               aria-label="Fechar montagem do lanche"
             >
               ✕

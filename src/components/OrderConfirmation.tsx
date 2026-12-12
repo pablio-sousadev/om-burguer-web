@@ -75,7 +75,22 @@ export function OrderConfirmation({ confirmed, onNewOrder }: OrderConfirmationPr
       <section className="confirmation-card" aria-labelledby="confirm-heading">
         <div className="confirm-header">
           <div className="confirm-badge" aria-hidden="true">
-            ✓
+            <svg
+              className="confirm-check-svg"
+              viewBox="0 0 28 28"
+              width="28"
+              height="28"
+              fill="none"
+            >
+              <path
+                className="confirm-check-path"
+                d="M6.5 14.5L11.5 19.5L21.5 9"
+                stroke="currentColor"
+                strokeWidth="3.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
           </div>
           <span className="confirm-kicker">PEDIDO RECEBIDO</span>
           <h1 id="confirm-heading" className="confirm-title">

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import {
   BEBIDAS,
   ESTABELECIMENTO,
@@ -19,6 +19,7 @@ import {
   type CartItem,
   type NewCartItemInput,
 } from "./lib/cart";
+import { useRevealOnce } from "./lib/motion";
 
 export function App() {
   const [cart, setCart] = useState<CartItem[]>([]);
@@ -27,10 +28,15 @@ export function App() {
   const [confirmedOrder, setConfirmedOrder] = useState<PedidoConfirmadoState | null>(null);
   const [activeSection, setActiveSection] = useState<"hamburgueres" | "bebidas">("hamburgueres");
   const [toastMsg, setToastMsg] = useState<string | null>(null);
+  const [cartBumpTick, setCartBumpTick] = useState(0);
 
   const burgersSectionRef = useRef<HTMLElement | null>(null);
   const drinksSectionRef = useRef<HTMLElement | null>(null);
   const toastTimerRef = useRef<number | null>(null);
+
+  const featuredReveal = useRevealOnce<HTMLElement>();
+  const burgerGridReveal = useRevealOnce<HTMLDivElement>();
+  const drinkGridReveal = useRevealOnce<HTMLDivElement>();
 
   const featuredBurger = useMemo(
     () => HAMBURGUERES.find((b) => b.id === "om_insano") ?? HAMBURGUERES[0],
@@ -80,6 +86,7 @@ export function App() {
 
   function handleAddToCart(item: NewCartItemInput) {
     setCart((prev) => adicionarAoCarrinho(prev, item));
+    setCartBumpTick((t) => t + 1);
     if (item.tipo === "hamburguer") {
       const b = HAMBURGUERES.find((h) => h.id === item.produtoId);
       showToast(`${b?.nome ?? "Lanche"} adicionado à sacola`);
@@ -145,7 +152,11 @@ export function App() {
             </div>
 
             {/* Flagship Split Feature: OM-Insano */}
-            <article className="featured-split" aria-label={`Destaque: ${featuredBurger.nome}`}>
+            <article
+              ref={featuredReveal.ref}
+              className={`featured-split reveal-block ${featuredReveal.revealed ? "is-revealed" : ""}`}
+              aria-label={`Destaque: ${featuredBurger.nome}`}
+            >
               <div className="featured-media">
                 <img
                   src={featuredBurger.imagem}
@@ -181,9 +192,16 @@ export function App() {
             </article>
 
             {/* Balanced 6-item grid (3x2 desktop, 2x3 tablet, 1x6 mobile) */}
-            <div className="burger-grid">
+            <div
+              ref={burgerGridReveal.ref}
+              className={`burger-grid reveal-stagger ${burgerGridReveal.revealed ? "is-revealed" : ""}`}
+            >
               {gridBurgers.map((burger, idx) => (
-                <article key={burger.id} className="burger-card">
+                <article
+                  key={burger.id}
+                  className="burger-card reveal-card"
+                  style={{ "--i": idx } as CSSProperties}
+                >
                   <div className="burger-media">
                     <img
                       src={burger.imagem}
@@ -235,12 +253,19 @@ export function App() {
               </div>
             </div>
 
-            <div className="drink-grid">
-              {BEBIDAS.map((bebida) => {
+            <div
+              ref={drinkGridReveal.ref}
+              className={`drink-grid reveal-stagger ${drinkGridReveal.revealed ? "is-revealed" : ""}`}
+            >
+              {BEBIDAS.map((bebida, idx) => {
                 const qty = getDrinkQuantity(bebida.id);
                 const cartKey = `bebida::${bebida.id}`;
                 return (
-                  <article key={bebida.id} className="drink-card">
+                  <article
+                    key={bebida.id}
+                    className="drink-card reveal-card"
+                    style={{ "--i": idx } as CSSProperties}
+                  >
                     <img
                       src={bebida.imagem}
                       alt={`${bebida.nome} ${bebida.volume}`}
@@ -282,9 +307,10 @@ export function App() {
                           <button
                             type="button"
                             className="mini-step-btn"
-                            onClick={() =>
-                              setCart((prev) => atualizarQuantidadeCarrinho(prev, cartKey, 1))
-                            }
+                            onClick={() => {
+                              setCart((prev) => atualizarQuantidadeCarrinho(prev, cartKey, 1));
+                              setCartBumpTick((t) => t + 1);
+                            }}
                             aria-label={`Adicionar mais uma unidade de ${bebida.nome}`}
                           >
                             +
@@ -343,9 +369,13 @@ export function App() {
             className="floating-cart-btn"
             onClick={() => setCheckoutOpen(true)}
           >
-            <span className="floating-cart-count">{itemCount}</span>
+            <span key={`cnt-${cartBumpTick}`} className="floating-cart-count is-popping">
+              {itemCount}
+            </span>
             <span className="floating-cart-label">Ver Sacola e Finalizar</span>
-            <span className="floating-cart-total">{formatBrl(subtotal)}</span>
+            <span key={`tot-${cartBumpTick}`} className="floating-cart-total is-popping">
+              {formatBrl(subtotal)}
+            </span>
           </button>
         </div>
       )}
